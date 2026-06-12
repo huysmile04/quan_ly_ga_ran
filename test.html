@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản Lý Doanh Thu Tiệm Gà Rán</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            background: #fff8f0;
+        }
+
+        .card {
+            background: white;
+            border-radius: 18px;
+            padding: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,.08);
+        }
+
+        .input-box {
+            width: 100%;
+            border: 1px solid #d1d5db;
+            border-radius: 12px;
+            padding: 12px;
+        }
+
+        .btn {
+            border-radius: 14px;
+            padding: 12px 18px;
+            font-weight: 600;
+            transition: 0.2s;
+        }
+
+        .btn:hover {
+            transform: translateY(-1px);
+        }
+    </style>
+</head>
+<body class="min-h-screen">
+    <div class="max-w-7xl mx-auto p-4">
+        <div class="bg-orange-500 text-white rounded-3xl p-6 shadow-lg">
+            <h1 class="text-3xl font-bold">🍗 Quản Lý Doanh Thu Tiệm Gà Rán</h1>
+            <p class="mt-2 text-orange-100">Theo dõi doanh thu, chi phí và lợi nhuận hàng ngày của tiệm gà rán một cách dễ dàng.</p>
+        </div>
+
+        <div class="card mt-5">
+            <div class="flex flex-wrap gap-3 items-center">
+                <span class="font-bold">Bộ lọc thống kê:</span>
+                <select id="timeFilter" class="input-box max-w-[200px]">
+                    <option value="today">Hôm nay</option>
+                    <option value="month">Tháng này</option>
+                    <option value="year">Năm nay</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="grid md:grid-cols-2 xl:grid-cols-5 gap-4 mt-5">
+            <div class="card">
+                <div class="text-sm text-gray-500">Thu Tiền Mặt</div>
+                <div id="cashRevenue" class="text-2xl font-bold text-green-600 mt-2">0 đ</div>
+            </div>
+            <div class="card">
+                <div class="text-sm text-gray-500">Thu Chuyển Khoản</div>
+                <div id="bankRevenue" class="text-2xl font-bold text-blue-600 mt-2">0 đ</div>
+            </div>
+            <div class="card">
+                <div class="text-sm text-gray-500">Tổng Doanh Thu</div>
+                <div id="totalRevenue" class="text-2xl font-bold text-orange-600 mt-2">0 đ</div>
+            </div>
+            <div class="card">
+                <div class="text-sm text-gray-500">Tổng Chi</div>
+                <div id="totalExpense" class="text-2xl font-bold text-red-600 mt-2">0 đ</div>
+            </div>
+            <div class="card">
+                <div class="text-sm text-gray-500">Lợi Nhuận</div>
+                <div id="profit" class="text-2xl font-bold text-purple-600 mt-2">0 đ</div>
+            </div>
+        </div>
+
+        <div class="card mt-5">
+            <h2 class="text-xl font-bold text-green-600 mb-4">➕ Nhập Khoản Thu</h2>
+            <div class="grid md:grid-cols-3 gap-4">
+                <div>
+                    <label class="font-semibold">Số tiền</label>
+                    <input type="text" id="incomeAmount" class="input-box mt-2" inputmode="numeric" placeholder="Ví dụ 150000">
+                </div>
+                <div>
+                    <label class="font-semibold">Phương thức thanh toán</label>
+                    <select id="incomeMethod" class="input-box mt-2">
+                        <option value="cash">Tiền mặt</option>
+                        <option value="bank">Chuyển khoản</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="font-semibold">Ghi chú</label>
+                    <input type="text" id="incomeNote" class="input-box mt-2">
+                </div>
+            </div>
+            <button id="saveIncomeButton" class="btn bg-green-600 text-white mt-5 w-full md:w-auto">Lưu Khoản Thu</button>
+        </div>
+
+        <div class="card mt-5">
+            <h2 class="text-xl font-bold text-red-600 mb-4">➖ Nhập Khoản Chi</h2>
+            <div class="grid md:grid-cols-3 gap-4">
+                <div>
+                    <label class="font-semibold">Số tiền</label>
+                    <input type="text" id="expenseAmount" class="input-box mt-2" inputmode="numeric" placeholder="Ví dụ 80000">
+                </div>
+                <div>
+                    <label class="font-semibold">Loại chi</label>
+                    <select id="expenseType" class="input-box mt-2">
+                        <option value="ingredient">Mua nguyên liệu</option>
+                        <option value="other">Chi khác</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="font-semibold">Chi tiết</label>
+                    <input type="text" id="expenseNote" class="input-box mt-2" placeholder="Ví dụ: Mua 5kg gà">
+                </div>
+            </div>
+            <button id="saveExpenseButton" class="btn bg-red-600 text-white mt-5 w-full md:w-auto">Lưu Khoản Chi</button>
+        </div>
+
+        <div class="card mt-5 mb-10">
+            <h2 class="text-xl font-bold text-orange-600 mb-5">📋 Lịch Sử Giao Dịch</h2>
+            <div id="transactionList" class="space-y-3"></div>
+        </div>
+
+        <div class="card mt-5 mb-10">
+            <div class="flex flex-wrap justify-between items-center gap-3 mb-4">
+                <h2 class="text-xl font-bold text-purple-600">📈 Biểu Đồ Lợi Nhuận</h2>
+                <div id="profitChartSummary" class="text-sm text-gray-500">Theo dõi xu hướng lợi nhuận theo thời gian</div>
+            </div>
+            <div class="h-80">
+                <canvas id="profitChart"></canvas>
+            </div>
+        </div>
+
+        <div class="card mt-5 mb-10">
+            <div class="flex flex-wrap gap-3">
+                <button id="exportButton" class="btn bg-indigo-600 text-white">Xuất Dữ Liệu (Backup JSON)</button>
+                <button id="importButton" class="btn bg-slate-700 text-white">Nhập Dữ Liệu (Restore JSON)</button>
+                <input type="file" id="importFile" accept="application/json" class="hidden">
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let transactions = JSON.parse(localStorage.getItem("transactions") || "[]");
+        let chart = null;
+
+        function saveData() {
+            localStorage.setItem("transactions", JSON.stringify(transactions));
+        }
+
+        function formatMoney(number) {
+            return Number(number || 0).toLocaleString("vi-VN") + " đ";
+        }
+
+        function formatVnd(value) {
+            const numericValue = Number(String(value).replace(/[^0-9.-]/g, ""));
+            if (!Number.isFinite(numericValue)) {
+                return "";
+            }
+            return `${numericValue.toLocaleString("de-DE")}vnd`;
+        }
+
+        function parseVnd(value) {
+            return Number(String(value).replace(/[^0-9.-]/g, "") || 0);
+        }
+
+        function setupMoneyInput(id) {
+            const input = document.getElementById(id);
+            if (!input) return;
+
+            input.addEventListener("focus", () => {
+                if (input.value === "0") {
+                    input.value = "";
+                }
+            });
+
+            input.addEventListener("blur", () => {
+                const value = parseVnd(input.value);
+                input.value = value > 0 ? formatVnd(value) : "";
+            });
+
+            input.addEventListener("input", () => {
+                input.value = input.value.replace(/\D/g, "");
+            });
+        }
+
+        function getCurrentTime() {
+            const now = new Date();
+            return now.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" });
+        }
+
+        function getCurrentDate() {
+            return new Date().toISOString();
+        }
+
+        function matchesFilter(date, filter) {
+            const now = new Date();
+            const target = new Date(date);
+
+            if (filter === "today") {
+                return target.toDateString() === now.toDateString();
+            }
+
+            if (filter === "month") {
+                return target.getMonth() === now.getMonth() && target.getFullYear() === now.getFullYear();
+            }
+
+            return target.getFullYear() === now.getFullYear();
+        }
+
+        function getFilteredTransactions() {
+            const filter = document.getElementById("timeFilter").value;
+            return transactions.filter((transaction) => matchesFilter(transaction.date, filter));
+        }
+
+        function renderTransactions() {
+            const transactionList = document.getElementById("transactionList");
+            transactionList.innerHTML = "";
+
+            transactions.forEach((transaction) => {
+                const div = document.createElement("div");
+                div.className = "border rounded-2xl p-4 flex justify-between items-center bg-gray-50";
+
+                let title = "";
+                if (transaction.type === "income") {
+                    title = transaction.method === "cash" ? "➕ Thu Tiền Mặt" : "➕ Thu Chuyển Khoản";
+                } else {
+                    title = transaction.expenseType === "ingredient" ? "➖ Mua Nguyên Liệu" : "➖ Chi Khác";
+                }
+
+                div.innerHTML = `
+                    <div>
+                        <div class="font-bold">${title}</div>
+                        <div class="text-sm text-gray-500">${transaction.note || ""}</div>
+                        <div class="text-xs text-gray-400 mt-1">${transaction.time}</div>
+                    </div>
+                    <div class="text-right">
+                        <div class="font-bold">${formatMoney(transaction.amount)}</div>
+                        <button class="bg-red-500 text-white px-3 py-1 rounded-lg mt-2" onclick="deleteTransaction(${transaction.id})">Xóa</button>
+                    </div>`;
+
+                transactionList.appendChild(div);
+            });
+        }
+
+        function updateDashboard() {
+            const data = getFilteredTransactions();
+            let cashRevenue = 0;
+            let bankRevenue = 0;
+            let totalExpense = 0;
+
+            data.forEach((item) => {
+                if (item.type === "income") {
+                    if (item.method === "cash") {
+                        cashRevenue += item.amount;
+                    } else {
+                        bankRevenue += item.amount;
+                    }
+                }
+
+                if (item.type === "expense") {
+                    totalExpense += item.amount;
+                }
+            });
+
+            const totalRevenue = cashRevenue + bankRevenue;
+            const profit = totalRevenue - totalExpense;
+
+            document.getElementById("cashRevenue").innerText = formatMoney(cashRevenue);
+            document.getElementById("bankRevenue").innerText = formatMoney(bankRevenue);
+            document.getElementById("totalRevenue").innerText = formatMoney(totalRevenue);
+            document.getElementById("totalExpense").innerText = formatMoney(totalExpense);
+            document.getElementById("profit").innerText = formatMoney(profit);
+        }
+
+        function drawChart() {
+            const filter = document.getElementById("timeFilter").value;
+            let labels = [];
+            let profitData = [];
+
+            if (filter === "today" || filter === "month") {
+                const now = new Date();
+                const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+                for (let day = 1; day <= daysInMonth; day++) {
+                    labels.push(day.toString());
+                    profitData.push(0);
+                }
+
+                transactions.forEach((transaction) => {
+                    const date = new Date(transaction.date);
+                    if (date.getMonth() === now.getMonth() && date.getFullYear() === now.getFullYear()) {
+                        const index = date.getDate() - 1;
+                        if (transaction.type === "income") {
+                            profitData[index] += transaction.amount;
+                        } else {
+                            profitData[index] -= transaction.amount;
+                        }
+                    }
+                });
+            } else {
+                labels = ["T1", "T2", "T3", "T4", "T5", "T6", "T7", "T8", "T9", "T10", "T11", "T12"];
+                profitData = new Array(12).fill(0);
+                const now = new Date();
+                transactions.forEach((transaction) => {
+                    const date = new Date(transaction.date);
+                    if (date.getFullYear() === now.getFullYear()) {
+                        const month = date.getMonth();
+                        if (transaction.type === "income") {
+                            profitData[month] += transaction.amount;
+                        } else {
+                            profitData[month] -= transaction.amount;
+                        }
+                    }
+                });
+            }
+
+            if (chart) chart.destroy();
+
+            const canvas = document.getElementById("profitChart");
+            if (!canvas) return;
+            const ctx = canvas.getContext("2d");
+            canvas.style.height = "350px";
+
+            chart = new Chart(ctx, {
+                type: "line",
+                data: {
+                    labels,
+                    datasets: [{
+                        label: "Lợi Nhuận",
+                        data: profitData,
+                        borderColor: "#8b5cf6",
+                        backgroundColor: "rgba(139,92,246,0.15)",
+                        fill: true,
+                        tension: 0.35,
+                        pointRadius: 4,
+                        pointBackgroundColor: "#7c3aed"
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { position: "top" } },
+                    scales: { y: { beginAtZero: false } }
+                }
+            });
+        }
+
+        function deleteTransaction(id) {
+            if (!confirm("Bạn có chắc muốn xóa giao dịch này?")) return;
+            transactions = transactions.filter((item) => item.id !== id);
+            saveData();
+            renderTransactions();
+            updateDashboard();
+            drawChart();
+        }
+
+        document.getElementById("saveIncomeButton").addEventListener("click", () => {
+            const amount = parseVnd(document.getElementById("incomeAmount").value);
+            const method = document.getElementById("incomeMethod").value;
+            const note = document.getElementById("incomeNote").value;
+            if (amount <= 0) {
+                alert("Số tiền không hợp lệ");
+                return;
+            }
+            transactions.unshift({ id: Date.now(), type: "income", amount, method, note, date: getCurrentDate(), time: getCurrentTime() });
+            saveData();
+            renderTransactions();
+            updateDashboard();
+            drawChart();
+            document.getElementById("incomeAmount").value = "";
+            document.getElementById("incomeNote").value = "";
+        });
+
+        document.getElementById("saveExpenseButton").addEventListener("click", () => {
+            const amount = parseVnd(document.getElementById("expenseAmount").value);
+            const expenseType = document.getElementById("expenseType").value;
+            const note = document.getElementById("expenseNote").value;
+            if (amount <= 0) {
+                alert("Số tiền không hợp lệ");
+                return;
+            }
+            transactions.unshift({ id: Date.now(), type: "expense", amount, expenseType, note, date: getCurrentDate(), time: getCurrentTime() });
+            saveData();
+            renderTransactions();
+            updateDashboard();
+            drawChart();
+            document.getElementById("expenseAmount").value = "";
+            document.getElementById("expenseNote").value = "";
+        });
+
+        document.getElementById("timeFilter").addEventListener("change", () => {
+            updateDashboard();
+            drawChart();
+        });
+
+        document.getElementById("exportButton").addEventListener("click", () => {
+            const data = { transactions };
+            const jsonString = JSON.stringify(data, null, 2);
+            const blob = new Blob([jsonString], { type: "application/json" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `backup_${new Date().toISOString().slice(0, 10)}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+        });
+
+        document.getElementById("importButton").addEventListener("click", () => {
+            document.getElementById("importFile").click();
+        });
+
+        document.getElementById("importFile").addEventListener("change", (event) => {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    if (data.transactions) transactions = data.transactions;
+                    saveData();
+                    renderTransactions();
+                    updateDashboard();
+                    drawChart();
+                    alert("Nhập dữ liệu thành công");
+                } catch (error) {
+                    alert("File JSON không hợp lệ");
+                }
+            };
+            reader.readAsText(file);
+        });
+
+        setupMoneyInput("incomeAmount");
+        setupMoneyInput("expenseAmount");
+
+        renderTransactions();
+        updateDashboard();
+        drawChart();
+    </script>
+</body>
+</html>
